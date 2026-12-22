@@ -1,0 +1,71 @@
+<html>
+<head>
+<style>
+* { font-family:monospace; }
+div { display:grid; grid-template-columns:repeat(2, auto); width:fit-content; margin:auto; }
+::-webkit-inner-spin-button { -webkit-appearance:none }
+#meaning, #number { width:12ch; }
+#base { width:2ch; box-sizing:content-box; }
+svg { display:block; margin:auto; --line:#66a; --fill:#ccf; }
+circle, line { fill:none; stroke:#66a; }
+.full { fill:#ccf; }
+.pie { stroke:#ccf; stroke-width:20; }
+</style>
+<title>base</title>
+</head>
+<body>
+<div>
+	base 10
+	<input id="meaning" type="number" step="any" min="0">
+	<label>base <input type="number" id="base" value="2" min="2" max="36"></label>
+	<input id="number" type="text" value="0.1" autofocus>
+</div>
+<svg id="circles"></svg>
+<script>
+const number = document.getElementById('number');
+const meaning = document.getElementById('meaning');
+const base = document.getElementById('base');
+const circles = document.getElementById('circles');
+let typed = number;
+number.oninput = base.oninput = meaning.oninput = event => {
+	if(event && event.target !== base) {
+		typed = event.target;
+	}
+	if(typed == meaning) {
+		number.value = Number(meaning.value).toString(base.value);
+	}
+	const [whole, digits = '0'] = (0+number.value).match(/\w+/g);
+	if([...whole + digits].some(char => isNaN(parseInt(char, base.value)))) {
+		meaning.value = '';
+		circles.innerHTML = '';
+		return;
+	}
+	const amount = parseInt(whole, base.value);
+	const divisor = base.value ** digits.length;
+	const fraction = parseInt(digits, base.value) / divisor;
+	if(typed === number) {
+		meaning.value = amount + fraction;
+	}
+	const count = fraction? amount+1: amount;
+	let shapes = '';
+	for(let i = 0; i < count; i++) {
+		const x = (i % base.value) * 44 + 22;
+		const y = Math.floor(i / base.value) * 44 + 22;
+		if(i === amount) {
+			shapes += `<circle class="pie" r="10" pathLength="1" stroke-dasharray="${fraction} ${1-fraction}" stroke-dashoffset="${fraction}" transform="translate(${x} ${y}) rotate(-90)"/>`;
+			if(divisor <= 360) {
+				for(let j = 0; j < divisor; j++) {
+					shapes += `<line y2="-20" transform="translate(${x} ${y}) rotate(${j * 360 / divisor})"/>`;
+				}
+			}
+		}
+		shapes += `<circle class="${i < amount? 'full': ''}" r="20" cx="${x}" cy="${y}"/>`;
+	}
+	circles.innerHTML = shapes;
+	circles.setAttribute('width', Math.min(count, base.value) * 44);
+	circles.setAttribute('height', Math.ceil(count / base.value) * 44);
+}
+number.oninput();
+</script>
+</body>
+</html>
